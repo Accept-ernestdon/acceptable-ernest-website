@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://acceptableernestdonkoh.onrender.com/sitemap.xml
