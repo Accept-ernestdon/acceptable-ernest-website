@@ -1,3 +1,4 @@
+
 import json
 import os
 import time
@@ -26,14 +27,13 @@ SOCIALS = {
 }
 
 
+# IndexNow verification key
+INDEXNOW_KEY = "8cb46a1371ef47b595f2a2969e7019b8"
+
+
 def send_contact_email(name, email, subject, message):
     """
     Send a website enquiry through the Resend email API.
-
-    For initial testing, Resend's onboarding@resend.dev sender can be used.
-    Resend may restrict test-sender delivery to the email address associated
-    with your Resend account. A verified sending domain can be configured
-    later for unrestricted production delivery.
     """
     api_key = os.environ.get("RESEND_API_KEY")
     recipient = os.environ.get(
@@ -78,30 +78,43 @@ def send_contact_email(name, email, subject, message):
         with urllib.request.urlopen(req, timeout=20) as response:
             response_body = response.read().decode("utf-8")
             result = json.loads(response_body) if response_body else {}
+
             app.logger.info(
                 "Contact email accepted by Resend. Email ID: %s",
                 result.get("id", "not returned")
             )
             return result
+
     except urllib.error.HTTPError as error:
-        # Log the provider response, but never log the API key.
         error_body = error.read().decode("utf-8", errors="replace")
+
         app.logger.error(
             "Resend API returned HTTP %s: %s",
             error.code,
             error_body[:1000]
         )
+
         raise RuntimeError(
             f"Resend rejected the email request (HTTP {error.code})."
         ) from None
+
     except urllib.error.URLError as error:
-        app.logger.error("Could not reach the Resend API: %s", error.reason)
-        raise RuntimeError("Could not connect to the email delivery service.") from None
+        app.logger.error(
+            "Could not reach the Resend API: %s",
+            error.reason
+        )
+        raise RuntimeError(
+            "Could not connect to the email delivery service."
+        ) from None
 
 
 @app.context_processor
 def inject_globals():
-    return {"socials": SOCIALS, "current_year": time.gmtime().tm_year}
+    return {
+        "socials": SOCIALS,
+        "current_year": time.gmtime().tm_year
+    }
+
 
 @app.route("/robots.txt", methods=["GET"])
 def robots():
@@ -110,8 +123,19 @@ Allow: /
 
 Sitemap: https://acceptable-ernest-digital-profile.onrender.com/sitemap.xml
 """
-    return robots_txt, 200, {"Content-Type": "text/plain; charset=utf-8"}
-    
+    return robots_txt, 200, {
+        "Content-Type": "text/plain; charset=utf-8"
+    }
+
+
+# IndexNow key verification at the website root
+@app.route(f"/{INDEXNOW_KEY}.txt", methods=["GET"])
+def indexnow_verification():
+    return INDEXNOW_KEY, 200, {
+        "Content-Type": "text/plain; charset=utf-8"
+    }
+
+
 @app.route("/sitemap.xml", methods=["GET"])
 def sitemap():
     sitemap_xml = """<?xml version="1.0" encoding="UTF-8"?>
@@ -122,7 +146,11 @@ def sitemap():
         <priority>1.0</priority>
     </url>
 </urlset>"""
-    return sitemap_xml, 200, {"Content-Type": "application/xml; charset=utf-8"}
+
+    return sitemap_xml, 200, {
+        "Content-Type": "application/xml; charset=utf-8"
+    }
+
 
 @app.route("/")
 def home():
@@ -142,7 +170,10 @@ def contact():
     message = request.form.get("message", "").strip()
 
     if not all([name, email, subject, message]):
-        flash("Please complete all fields before submitting.", "error")
+        flash(
+            "Please complete all fields before submitting.",
+            "error"
+        )
         return redirect(url_for("home") + "#contact")
 
     if (
@@ -151,7 +182,10 @@ def contact():
         or len(subject) > 150
         or len(message) > 5000
     ):
-        flash("One or more fields exceed the allowed length.", "error")
+        flash(
+            "One or more fields exceed the allowed length.",
+            "error"
+        )
         return redirect(url_for("home") + "#contact")
 
     if "@" not in email or "." not in email.rsplit("@", 1)[-1]:
@@ -163,12 +197,15 @@ def contact():
 
     try:
         send_contact_email(name, email, subject, message)
+
         flash(
             "Your message has been sent successfully. Thank you for reaching out.",
             "success"
         )
+
     except Exception:
         app.logger.exception("Contact form email delivery failed")
+
         flash(
             "The contact form is temporarily unable to deliver messages. "
             "Please try again later.",
@@ -185,7 +222,10 @@ def health():
 
 @app.errorhandler(413)
 def too_large(_error):
-    flash("Your submission is too large. Please keep it under 1 MB.", "error")
+    flash(
+        "Your submission is too large. Please keep it under 1 MB.",
+        "error"
+    )
     return redirect(url_for("home") + "#contact")
 
 
