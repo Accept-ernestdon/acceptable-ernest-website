@@ -103,6 +103,15 @@ def send_contact_email(name, email, subject, message):
 def inject_globals():
     return {"socials": SOCIALS, "current_year": time.gmtime().tm_year}
 
+@app.route("/robots.txt", methods=["GET"])
+def robots():
+    robots_txt = """User-agent: *
+Allow: /
+
+Sitemap: https://acceptable-ernest-digital-profile.onrender.com/sitemap.xml
+"""
+    return robots_txt, 200, {"Content-Type": "text/plain; charset=utf-8"}
+    
 @app.route("/sitemap.xml", methods=["GET"])
 def sitemap():
     sitemap_xml = """<?xml version="1.0" encoding="UTF-8"?>
